@@ -381,6 +381,52 @@
         "wires": []
     },
     {
+        "id": "inject-pools",
+        "type": "inject",
+        "z": "tab-root",
+        "name": "Inject Pools (once)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payloadType": "date",
+        "x": 150,
+        "y": 300,
+        "wires": [
+            [
+                "func-init-pools"
+            ]
+        ]
+    },
+    {
+        "id": "func-init-pools",
+        "type": "function",
+        "z": "tab-root",
+        "name": "Init pools",
+        "func": "var pools = [\n    {\n        id: 'pool-uuid-1',\n        name: 'Main Pool',\n        deviceIds: [\n            '8bdd0dd8-1e42-46e8-ad84-3029163c4f5b',\n            'c94f44ad-baab-4d9f-9383-f7f683d57434'\n        ]\n    },\n    {\n        id: 'pool-uuid-2',\n        name: 'Secondary Pool',\n        deviceIds: [\n            'f3ff6e5a-1ee9-4906-b404-101a549ec708'\n        ]\n    }\n];\n\nglobal.set('pools', pools);\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 300,
+        "wires": [
+            []
+        ]
+    },
+    {
         "id": "http-in-available-devices",
         "type": "http in",
         "z": "tab-root",
@@ -389,7 +435,7 @@
         "method": "get",
         "upload": false,
         "x": 140,
-        "y": 320,
+        "y": 360,
         "wires": [
             [
                 "func-available-devices"
@@ -409,7 +455,7 @@
         "finalize": "",
         "libs": [],
         "x": 370,
-        "y": 320,
+        "y": 360,
         "wires": [
             [
                 "http-response-available-devices"
@@ -424,7 +470,7 @@
         "statusCode": "",
         "headers": {},
         "x": 590,
-        "y": 320,
+        "y": 360,
         "wires": []
     },
     {
@@ -436,7 +482,7 @@
         "method": "get",
         "upload": false,
         "x": 140,
-        "y": 360,
+        "y": 400,
         "wires": [
             [
                 "func-device-detail"
@@ -448,7 +494,7 @@
         "type": "function",
         "z": "tab-root",
         "name": "Device detail by name",
-        "func": "var name = msg.req.query.name;\n\nif (!name) { \n    msg.statusCode = 400; \n    msg.payload = { error: 'Missing ?name parameter' }; \n    return msg; \n}var \n\ndata = global.get(name.toLowerCase());\n\nif (!data) { \n    msg.statusCode = 404; \n    msg.payload = { error: 'Device not found' }; \n    return msg; \n}\nmsg.payload = data;\n    \nreturn msg;",
+        "func": "// Solo estos nombres: así no se puede leer cualquier otra clave del contexto global.\nconst SENSORS = ['oxygen', 'temperature', 'ph', 'conductivity', 'turbidity', 'salinity'];\n\n// String(): con ?name=a&name=b llega un array.\nconst name = String(msg.req.query.name || '').toLowerCase();\n\nif (!name) {\n    msg.statusCode = 400;\n    msg.payload = { error: 'Missing ?name parameter' };\n    return msg;\n}\n\nconst data = SENSORS.includes(name) ? global.get(name) : undefined;\n\nif (!data) {\n    msg.statusCode = 404;\n    msg.payload = { error: 'Device not found' };\n    return msg;\n}\n\nmsg.payload = data;\nreturn msg;\n",
         "outputs": 1,
         "timeout": "",
         "noerr": 0,
@@ -456,7 +502,7 @@
         "finalize": "",
         "libs": [],
         "x": 360,
-        "y": 360,
+        "y": 400,
         "wires": [
             [
                 "http-response-device-detail"
@@ -471,7 +517,7 @@
         "statusCode": "",
         "headers": {},
         "x": 590,
-        "y": 360,
+        "y": 400,
         "wires": []
     },
     {
@@ -483,7 +529,7 @@
         "method": "get",
         "upload": false,
         "x": 140,
-        "y": 400,
+        "y": 440,
         "wires": [
             [
                 "func-available-pools"
@@ -495,7 +541,7 @@
         "type": "function",
         "z": "tab-root",
         "name": "Available pools",
-        "func": "var pools = [\n    {\n        id: 'pool-uuid-1',\n        name: 'Main Pool',\n        deviceIds: [\n            '8bdd0dd8-1e42-46e8-ad84-3029163c4f5b',\n            'c94f44ad-baab-4d9f-9383-f7f683d57434'\n        ]\n    },\n    {\n        id: 'pool-uuid-2',\n        name: 'Secondary Pool',\n        deviceIds: [\n            'f3ff6e5a-1ee9-4906-b404-101a549ec708'\n        ]\n    }\n];\n\nglobal.set('pools', pools);\n\nmsg.payload = pools;\n\nreturn msg;\n",
+        "func": "msg.payload = global.get('pools') || [];\n\nreturn msg;\n",
         "outputs": 1,
         "timeout": "",
         "noerr": 0,
@@ -503,7 +549,7 @@
         "finalize": "",
         "libs": [],
         "x": 360,
-        "y": 400,
+        "y": 440,
         "wires": [
             [
                 "http-response-available-pools"
@@ -518,7 +564,7 @@
         "statusCode": "",
         "headers": {},
         "x": 590,
-        "y": 400,
+        "y": 440,
         "wires": []
     },
     {
@@ -530,7 +576,7 @@
         "method": "get",
         "upload": false,
         "x": 140,
-        "y": 440,
+        "y": 480,
         "wires": [
             [
                 "func-pool-detail"
@@ -550,7 +596,7 @@
         "finalize": "",
         "libs": [],
         "x": 360,
-        "y": 440,
+        "y": 480,
         "wires": [
             [
                 "http-response-pool-detail"
@@ -565,7 +611,54 @@
         "statusCode": "",
         "headers": {},
         "x": 590,
-        "y": 440,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "http-in-pool-devices",
+        "type": "http in",
+        "z": "tab-root",
+        "name": "GET /pool-devices",
+        "url": "/pool-devices",
+        "method": "get",
+        "upload": false,
+        "x": 140,
+        "y": 520,
+        "wires": [
+            [
+                "func-pool-devices"
+            ]
+        ]
+    },
+    {
+        "id": "func-pool-devices",
+        "type": "function",
+        "z": "tab-root",
+        "name": "Pool devices",
+        "func": "var poolId = msg.req.query.poolId;\n\nif (!poolId) {\n    msg.statusCode = 400;\n    msg.payload = { error: 'Missing ?poolId parameter' };\n    return msg;\n}\n\nvar pools = global.get('pools') || [];\n\nvar pool = pools.find(p => p.id === poolId);\n\nif (!pool) {\n    msg.statusCode = 404;\n    msg.payload = { error: 'Pool not found' };\n    return msg;\n}\n\nvar allDevices = [\n    global.get('oxygen'),\n    global.get('temperature'),\n    global.get('ph'),\n    global.get('conductivity'),\n    global.get('turbidity'),\n    global.get('salinity')\n];\n\nvar attached = [];\n\npool.deviceIds.forEach(id => {\n    let d = allDevices.find(el => el && el.id === id);\n    if (d) attached.push(d);\n});\n\nmsg.payload = attached;\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 520,
+        "wires": [
+            [
+                "http-response-pool-devices"
+            ]
+        ]
+    },
+    {
+        "id": "http-response-pool-devices",
+        "type": "http response",
+        "z": "tab-root",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 590,
+        "y": 520,
         "wires": []
     }
 ]

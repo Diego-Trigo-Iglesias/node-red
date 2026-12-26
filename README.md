@@ -1,36 +1,31 @@
-# Pools & Sensors System - Node-RED Flow
+# Piscinas y sensores: flujo de Node-RED
 
-Este proyecto implementa un sistema básico para gestionar dispositivos y piscinas en una aplicación relacionada con acuicultura, usando Node-RED.
+API HTTP de ejemplo para acuicultura, hecha con [Node-RED](https://nodered.org/). Genera lecturas **simuladas** de seis sensores (oxígeno, temperatura, pH, conductividad, turbidez y salinidad) cada 2 segundos y las sirve por piscina.
 
-## ¿Qué hace?
+## Cómo usarlo
 
-- Genera datos simulados para diferentes sensores (oxígeno, temperatura, pH, conductividad, turbidez, salinidad).
-- Ofrece endpoints HTTP para:
-  - Listar todos los dispositivos disponibles (`/available-devices`).
-  - Obtener detalles de un dispositivo específico (`/device-detail?name=...`).
-  - Listar las piscinas disponibles (`/available-pools`).
-  - Obtener detalles de una piscina con sus sensores asociados (`/pool-detail?poolId=...`).
-  - Obtener sensores asociados a una piscina específica (`/pool-devices?poolId=...`).
+1. Abre tu Node-RED (por defecto, <http://localhost:1880>).
+2. En el menú, elige **Import**, selecciona `nodered.json` y pulsa **Deploy**. Los sensores y las piscinas se inicializan solos.
+3. Prueba un endpoint: `curl "http://localhost:1880/pool-detail?poolId=pool-uuid-1"`
 
-## Cómo usar
+## Endpoints
 
-1. Importa este flujo en tu instancia de Node-RED (por defecto en el puerto 7400).
-2. Ejecuta el flujo para que los datos simulados se generen automáticamente.
-3. Accede a los endpoints mediante HTTP GET para consultar dispositivos y piscinas.
+Todos son `GET` y devuelven JSON.
 
-## Endpoints disponibles
+| Ruta | Qué devuelve |
+| --- | --- |
+| `/available-devices` | Todos los sensores con su última lectura |
+| `/device-detail?name=oxygen` | Un sensor: `oxygen`, `temperature`, `ph`, `conductivity`, `turbidity` o `salinity` |
+| `/available-pools` | Las piscinas y los identificadores de sus sensores |
+| `/pool-detail?poolId=pool-uuid-1` | Una piscina con las lecturas de sus sensores |
+| `/pool-devices?poolId=pool-uuid-1` | Solo las lecturas de los sensores de esa piscina |
 
-- `GET /available-devices`  
-  Lista todos los dispositivos (sensores y futuros dispositivos).
+Si falta el parámetro responden `400`; si no existe el sensor o la piscina, `404`.
 
-- `GET /device-detail?name=<device_name>`  
-  Obtiene detalle de un dispositivo por su nombre.
+## Seguridad
 
-- `GET /available-pools`  
-  Lista todas las piscinas disponibles.
+Los endpoints **no piden autenticación**. Antes de exponer Node-RED fuera de tu equipo, configura `httpNodeAuth` (endpoints) y `adminAuth` (editor) en su `settings.js`.
 
-- `GET /pool-detail?poolId=<pool_uuid>`  
-  Detalle de una piscina y sus dispositivos.
+## Tests
 
-- `GET /pool-devices?poolId=<pool_uuid>`  
-  Lista los dispositivos asociados a una piscina específica.
+`node --test` valida la estructura del JSON y ejecuta los nodos `function`, sin necesidad de Node-RED. GitHub Actions lo lanza en cada push y cada pull request.
